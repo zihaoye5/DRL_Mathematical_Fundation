@@ -26,10 +26,13 @@ class GridWorld():
         self.reward_forbidden = args.reward_forbidden
         self.reward_step = args.reward_step
 
+        ## 创建画布，用于绘制环境。初始值为None，方便后续判断是否需要创建画布
         self.canvas = None
+        ## 动画间隔，用于控制动画的播放速度
         self.animation_interval = args.animation_interval
 
 
+        ## rgb颜色值，用于绘制环境。
         self.color_forbid = (0.9290,0.6940,0.125)
         self.color_target = (0.3010,0.7450,0.9330)
         self.color_policy = (0.4660,0.6740,0.1880)
@@ -37,31 +40,36 @@ class GridWorld():
         self.color_agent = (0,0,1)
 
 
-
+    ## 重置环境，将智能体状态设置为起始状态，并返回起始状态和空字典
     def reset(self):
         self.agent_state = self.start_state
+        ## 轨迹，用于记录智能体状态的历史轨迹，相当于先存储起点
         self.traj = [self.agent_state] 
+        ## 返回起始状态和空字典
         return self.agent_state, {}
 
 
+    ## 执行动作，返回下一个状态，奖励，是否结束，以及空字典
     def step(self, action):
         assert action in self.action_space, "Invalid action"
 
         next_state, reward  = self._get_next_state_and_reward(self.agent_state, action)
         done = self._is_done(next_state)
 
+        ## 为了使得路线在绘画的时候有区别，因此加入噪声
         x_store = next_state[0] + 0.03 * np.random.randn()
         y_store = next_state[1] + 0.03 * np.random.randn()
-        state_store = tuple(np.array((x_store,  y_store)) + 0.2 * np.array(action))
+        state_store = tuple(np.array((x_store,  y_store)) + 0.2 * np.array(action)) ## 沿着运动方向加噪声，让他更加自然
         state_store_2 = (next_state[0], next_state[1])
 
         self.agent_state = next_state
 
         self.traj.append(state_store)   
         self.traj.append(state_store_2)
-        return self.agent_state, reward, done, {}   
+        return self.agent_state, reward, done, {}   ## 一般gym的接口都是四元组，但是这里没有info，因此返回空字典
     
         
+    ## 存在问题，用elif，是非此即彼的关系，导致无法处理同时满足多个条件的情况，特别是步进奖励
     def _get_next_state_and_reward(self, state, action):
         x, y = state
         new_state = tuple(np.array(state) + np.array(action))
